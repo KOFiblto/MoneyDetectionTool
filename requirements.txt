@@ -1,0 +1,18 @@
+# Deep Learning & YOLO with CUDA 13.0 (NVIDIA RTX 50-Series / Blackwell sm_120 Support)
+--index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
+torchvision==0.29.1+cu130
+--extra-index-url https://pypi.org/simple
+ultralytics
+
+# Notebook & Visualization
+ipykernel
+jupyterlab
+matplotlib
+opencv-python
+pyyaml
+pillow
+
+# Dataset & APIs
+roboflow
+requests

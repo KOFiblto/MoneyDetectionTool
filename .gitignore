@@ -1,0 +1,25 @@
+# Planning PDF
+Money Recognition Tool.pdf
+
+# Python virtual environment
+.venv/
+env/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# Ultralytics & Model Checkpoints
+runs/
+*.pt
+*.onnx
+*.engine
+
+# Datasets (large image files)
+ModelTraining/dataset/*
+!ModelTraining/dataset/.gitkeep
+!ModelTraining/dataset/README.md
+!ModelTraining/dataset/download_dataset.py
