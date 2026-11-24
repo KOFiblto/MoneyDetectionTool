@@ -16,3 +16,6 @@ pillow
 # Dataset & APIs
 roboflow
 requests
+
+# Web-GUI
+nicegui
