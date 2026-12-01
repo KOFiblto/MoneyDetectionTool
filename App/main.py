@@ -1,11 +1,12 @@
 import base64
+import io
 
-from nicegui import ui
+from nicegui import run, ui
+from PIL import Image, ImageOps
+
+from detector import detect
 
 NOTES = [5, 10, 20, 50, 100, 200, 500]
-
-# Platzhalter, bis das Modell fertig ist: Folgende Scheine wurden erkannt
-DEMO_DETECTIONS = ["50eur", "50eur", "20eur", "5eur"]
 
 count_labels = {}
 
@@ -22,7 +23,8 @@ def show_counts(detections):
 async def handle_upload(e):
     data = await e.file.read()
     image.set_source("data:image/jpeg;base64," + base64.b64encode(data).decode())
-    show_counts(DEMO_DETECTIONS)
+    photo = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+    show_counts(await run.io_bound(detect, photo))
 
 
 def reset():
