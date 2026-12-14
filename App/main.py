@@ -9,6 +9,7 @@ from detector import detect
 NOTES = [5, 10, 20, 50, 100, 200, 500]
 
 count_labels = {}
+photos = {"original": "", "boxed": ""}
 
 
 def show_counts(detections):
@@ -20,15 +21,25 @@ def show_counts(detections):
     total_label.set_text(f"Gesamtsumme: {total:.2f} €".replace(".", ","))
 
 
+def show_image():
+    image.set_source(photos["boxed"] if box_switch.value else photos["original"])
+
+
 async def handle_upload(e):
     data = await e.file.read()
-    image.set_source("data:image/jpeg;base64," + base64.b64encode(data).decode())
+    original = "data:image/jpeg;base64," + base64.b64encode(data).decode()
+    photos.update(original=original, boxed=original)  # sofort anzeigen, Rahmen folgen
+    show_image()
     photo = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
-    show_counts(await run.io_bound(detect, photo))
+    detections, boxed = await run.io_bound(detect, photo)
+    photos["boxed"] = boxed
+    show_image()
+    show_counts(detections)
 
 
 def reset():
-    image.set_source("")
+    photos.update(original="", boxed="")
+    show_image()
     upload.reset()
     show_counts([])
 
@@ -39,6 +50,7 @@ with ui.row().classes("w-full no-wrap"):
 
     with ui.column().classes("w-1/2"):
         upload = ui.upload(label="Bild hochladen", auto_upload=True, on_upload=handle_upload).classes("w-full")
+        box_switch = ui.switch("Rahmen anzeigen", on_change=show_image)
         image = ui.image().classes("w-full")
 
     with ui.column().classes("w-1/2"):
