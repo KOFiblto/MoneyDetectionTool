@@ -54,7 +54,7 @@ with ui.row().classes("w-full no-wrap"):
         ui.button("Bild hochladen", icon="upload").on(
             "click", js_handler=f"() => document.getElementById('{upload.html_id}').querySelector('input').click()")
         box_switch = ui.switch("Rahmen anzeigen", on_change=show_image)
-        image = ui.image().classes("w-full")
+        image = ui.image().props("fit=contain").classes("w-[448px] h-[448px] bg-grey-2")  # fester Rahmen, Hoch- und Querformat gleich groß
 
     with ui.column().classes("w-1/2"):
         with ui.grid(columns=4):
