@@ -27,6 +27,7 @@ def show_image():
 
 async def handle_upload(e):
     data = await e.file.read()
+    upload.reset()  # Warteschlange leeren, damit sofort das nächste Bild gewählt werden kann
     original = "data:image/jpeg;base64," + base64.b64encode(data).decode()
     photos.update(original=original, boxed=original)  # sofort anzeigen, Rahmen folgen
     show_image()
@@ -49,7 +50,9 @@ ui.label("Money Recognition Tool").classes("text-h5")
 with ui.row().classes("w-full no-wrap"):
 
     with ui.column().classes("w-1/2"):
-        upload = ui.upload(label="Bild hochladen", auto_upload=True, on_upload=handle_upload).classes("w-full")
+        upload = ui.upload(auto_upload=True, on_upload=handle_upload).props('accept="image/*"').classes("hidden")
+        ui.button("Bild hochladen", icon="upload").on(
+            "click", js_handler=f"() => document.getElementById('{upload.html_id}').querySelector('input').click()")
         box_switch = ui.switch("Rahmen anzeigen", on_change=show_image)
         image = ui.image().classes("w-full")
 
