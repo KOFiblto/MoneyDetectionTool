@@ -3,8 +3,8 @@ import math
 # Die Scheine werden als SVG gezeichnet (Farben und Muster angelehnt an die echten Scheine)
 
 EURO_COLORS = {5: ("#d8dcda", "#7d8a85"), 10: ("#f0c4c0", "#c9544d"), 20: ("#c3d9f0", "#3f7fc0"), 50: ("#f8d3b0", "#d9772c"),
-               100: ("#cfe8cf", "#4c9a4c"), 200: ("#f4e4a6", "#c9a22a"), 500: ("#d8c6e4", "#7a4f95")}
-DOLLAR_COLORS = {1: "#d3e3cb", 5: "#dcd6e4", 10: "#efdcb8", 20: "#d0e4cd", 50: "#e8d0d2", 100: "#d0dfea"}
+               100: ("#cfe8cf", "#4c9a4c"), 200: ("#f4e4a6", "#c9a22a")}
+DOLLAR_COLORS = {1: "#d3e3cb", 2: "#cfe2d8", 5: "#dcd6e4", 10: "#efdcb8", 20: "#d0e4cd", 50: "#e8d0d2", 100: "#d0dfea"}
 POUND_COLORS = {5: ("#b7e2df", "#2a9a96"), 10: ("#f6d2a8", "#d9822b"), 20: ("#d8c8ea", "#7a56a8"), 50: ("#f1b9b6", "#c84a45")}
 
 
@@ -58,10 +58,10 @@ def note_svg(code, value, width, style=""):
 
 
 # echte Scheinlängen in mm, damit kleinere Scheine auch kleiner angezeigt werden
-LENGTH_MM = {("eur", 5): 120, ("eur", 10): 127, ("eur", 20): 133, ("eur", 50): 140, ("eur", 100): 147, ("eur", 200): 153, ("eur", 500): 160,
+LENGTH_MM = {("eur", 5): 120, ("eur", 10): 127, ("eur", 20): 133, ("eur", 50): 140, ("eur", 100): 147, ("eur", 200): 153,
              ("gbp", 5): 125, ("gbp", 10): 142, ("gbp", 20): 149, ("gbp", 50): 156,
              # Dollarscheine sind in Wirklichkeit alle gleich groß, hier trotzdem nach Wert gestaffelt
-             ("usd", 1): 130, ("usd", 5): 136, ("usd", 10): 142, ("usd", 20): 148, ("usd", 50): 154, ("usd", 100): 160}
+             ("usd", 1): 130, ("usd", 2): 133, ("usd", 5): 136, ("usd", 10): 142, ("usd", 20): 148, ("usd", 50): 154, ("usd", 100): 160}
 
 
 STEPS = {2: 20, 3: 15, 4: 12, 5: 9}  # Abstand zwischen den Scheinen in Pixel: je mehr Scheine, desto enger

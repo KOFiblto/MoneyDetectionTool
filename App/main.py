@@ -11,8 +11,8 @@ from notes import stack_html
 # Währung: (Name, Kurs = Einheiten pro 1 €, Beschriftung, Scheine)
 # Kurse: Referenzkurse der EZB vom 14.12.2026
 CURRENCIES = {
-    "eur": ("Euro", 1.0, "{} €", [5, 10, 20, 50, 100, 200, 500]),
-    "usd": ("US-Dollar", 1.0754, "${}", [1, 5, 10, 20, 50, 100]),
+    "eur": ("Euro", 1.0, "{} €", [5, 10, 20, 50, 100, 200]),
+    "usd": ("US-Dollar", 1.0754, "${}", [1, 2, 5, 10, 20, 50, 100]),
     "gbp": ("Britisches Pfund", 0.83538, "£{}", [5, 10, 20, 50]),
 }
 

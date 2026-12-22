@@ -8,7 +8,7 @@ os.environ["YOLO_AUTOINSTALL"] = "false"  # Ultralytics soll nie von selbst Pake
 from PIL import Image
 from ultralytics import YOLO
 
-MODEL_PATH = Path(__file__).parent.parent / "models" / "best.onnx"
+MODEL_PATH = max((Path(__file__).parent.parent / "models").glob("best*.onnx"))  # best.onnx oder das neueste best_<Datum>.onnx aus dem Training
 CONFIDENCE = 0.4  # Standard: Erkennungen unter 40 % werden ignoriert (in der Oberfläche einstellbar)
 
 model = YOLO(MODEL_PATH, task="detect")
