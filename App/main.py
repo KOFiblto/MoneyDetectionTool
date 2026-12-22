@@ -5,7 +5,7 @@ from pathlib import Path
 from nicegui import run, ui
 from PIL import Image, ImageOps
 
-from detector import detect
+from detector import CONFIDENCE, detect
 from notes import stack_html
 
 # Währung: (Name, Kurs = Einheiten pro 1 €, Beschriftung, Scheine)
@@ -19,7 +19,7 @@ CURRENCIES = {
 count_labels = {}
 note_views = {}
 sum_labels = {}
-photos = {"original": "", "boxed": ""}
+photos = {"original": "", "boxed": "", "photo": None}  # photo: das Bild für eine neue Auswertung
 
 
 def amount(value, code):
@@ -48,27 +48,40 @@ def show_image():
 def set_busy(busy, text=""):
     progress.classes(remove="invisible") if busy else progress.classes("invisible")  # Ladebalken ein/aus, ohne dass das Layout springt
     status.set_text(text)
-    for button in (upload_button, camera_button, reset_button):
-        button.set_enabled(not busy)
+    for control in (upload_button, camera_button, reset_button, confidence):
+        control.set_enabled(not busy)
 
 
-async def process(data):
+async def analyze():
     set_busy(True, "Wird ausgewertet …")
     try:
-        photo = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
-        original = "data:image/jpeg;base64," + base64.b64encode(data).decode()
-        photos.update(original=original, boxed=original)  # sofort anzeigen, Rahmen folgen
-        show_image()
-        detections, boxed = await run.io_bound(detect, photo)
+        detections, boxed = await run.io_bound(detect, photos["photo"], confidence.value / 100)
         photos["boxed"] = boxed
         show_image()
         show_counts(detections)
         if not detections:
             ui.notify("Keine Scheine erkannt", type="warning")
-    except (OSError, ImportError):  # Datei ist kein lesbares Bild (Ultralytics meldet das teils als ImportError)
-        ui.notify("Das Bild konnte nicht gelesen werden", type="negative")
     finally:
         set_busy(False)
+
+
+async def process(data):
+    set_busy(True, "Wird ausgewertet …")
+    try:
+        photos["photo"] = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+    except (OSError, ImportError):  # Datei ist kein lesbares Bild (Ultralytics meldet das teils als ImportError)
+        ui.notify("Das Bild konnte nicht gelesen werden", type="negative")
+        set_busy(False)
+        return
+    original = "data:image/jpeg;base64," + base64.b64encode(data).decode()
+    photos.update(original=original, boxed=original)  # sofort anzeigen, Rahmen folgen
+    show_image()
+    await analyze()
+
+
+async def change_confidence():
+    if photos["photo"] is not None:  # dasselbe Foto mit der neuen Mindest-Sicherheit noch einmal auswerten
+        await analyze()
 
 
 async def handle_upload(e):
@@ -91,7 +104,7 @@ async def handle_photo(e):
 
 
 def reset():
-    photos.update(original="", boxed="")
+    photos.update(original="", boxed="", photo=None)
     show_image()
     upload.reset()
     show_counts([])
@@ -118,6 +131,10 @@ with ui.row().classes("w-full no-wrap"):
                 "click", js_handler=f"() => document.getElementById('{upload.html_id}').querySelector('input').click()")
             camera_button = ui.button("Live-Modus", icon="videocam", on_click=open_camera)
         box_switch = ui.switch("Rahmen anzeigen", on_change=show_image)
+        confidence_label = ui.label().classes("text-caption -mb-3")
+        confidence = ui.slider(min=10, max=90, step=5, value=round(CONFIDENCE * 100)).props("label").classes("w-[448px]")
+        confidence_label.bind_text_from(confidence, "value", lambda value: f"Mindest-Sicherheit: {value} %")
+        confidence.on("change", change_confidence)  # erst beim Loslassen, nicht bei jedem Zwischenwert
         progress = ui.linear_progress(show_value=False).props("indeterminate").classes("w-[448px] invisible")
         status = ui.label().classes("text-caption h-4 -mt-2")  # feste Höhe, damit nichts springt
         image = ui.image().props("fit=contain").classes("w-[448px] h-[448px] bg-grey-2")  # fester Rahmen, Hoch- und Querformat gleich groß
