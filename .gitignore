@@ -6,6 +6,9 @@ Money Recognition Tool.pdf
 env/
 venv/
 
+# Selbst signiertes Zertifikat für HTTPS (Kamera am Handy)
+certs/
+
 # Python cache
 __pycache__/
 *.py[cod]
