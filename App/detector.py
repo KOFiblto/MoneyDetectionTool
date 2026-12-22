@@ -3,6 +3,7 @@ from pathlib import Path
 
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 os.environ["PYTORCH_NVML_BASED_CUDA_CHECK"] = "1"
+os.environ["YOLO_AUTOINSTALL"] = "false"  # Ultralytics soll nie von selbst Pakete nachinstallieren
 
 from PIL import Image
 from ultralytics import YOLO

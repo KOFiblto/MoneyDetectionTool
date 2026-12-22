@@ -42,17 +42,33 @@ def show_counts(detections):
 
 def show_image():
     image.set_source(photos["boxed"] if box_switch.value else photos["original"])
+    placeholder.set_visibility(not photos["original"])
+
+
+def set_busy(busy, text=""):
+    progress.classes(remove="invisible") if busy else progress.classes("invisible")  # Ladebalken ein/aus, ohne dass das Layout springt
+    status.set_text(text)
+    for button in (upload_button, camera_button, reset_button):
+        button.set_enabled(not busy)
 
 
 async def process(data):
-    original = "data:image/jpeg;base64," + base64.b64encode(data).decode()
-    photos.update(original=original, boxed=original)  # sofort anzeigen, Rahmen folgen
-    show_image()
-    photo = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
-    detections, boxed = await run.io_bound(detect, photo)
-    photos["boxed"] = boxed
-    show_image()
-    show_counts(detections)
+    set_busy(True, "Wird ausgewertet …")
+    try:
+        photo = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+        original = "data:image/jpeg;base64," + base64.b64encode(data).decode()
+        photos.update(original=original, boxed=original)  # sofort anzeigen, Rahmen folgen
+        show_image()
+        detections, boxed = await run.io_bound(detect, photo)
+        photos["boxed"] = boxed
+        show_image()
+        show_counts(detections)
+        if not detections:
+            ui.notify("Keine Scheine erkannt", type="warning")
+    except (OSError, ImportError):  # Datei ist kein lesbares Bild (Ultralytics meldet das teils als ImportError)
+        ui.notify("Das Bild konnte nicht gelesen werden", type="negative")
+    finally:
+        set_busy(False)
 
 
 async def handle_upload(e):
@@ -95,13 +111,18 @@ ui.label("Money Recognition Tool").classes("text-h5")
 with ui.row().classes("w-full no-wrap"):
 
     with ui.column().classes("shrink-0"):
-        upload = ui.upload(auto_upload=True, on_upload=handle_upload).props('accept="image/*"').classes("hidden")
+        upload = ui.upload(auto_upload=True, on_begin_upload=lambda: set_busy(True, "Wird hochgeladen …"), on_upload=handle_upload).props('accept="image/*"').classes("hidden")
+        upload.on("failed", lambda: (set_busy(False), ui.notify("Hochladen fehlgeschlagen", type="negative")))
         with ui.row():
-            ui.button("Bild hochladen", icon="upload").on(
+            upload_button = ui.button("Bild hochladen", icon="upload").on(
                 "click", js_handler=f"() => document.getElementById('{upload.html_id}').querySelector('input').click()")
-            ui.button("Live-Modus", icon="videocam", on_click=open_camera)
+            camera_button = ui.button("Live-Modus", icon="videocam", on_click=open_camera)
         box_switch = ui.switch("Rahmen anzeigen", on_change=show_image)
+        progress = ui.linear_progress(show_value=False).props("indeterminate").classes("w-[448px] invisible")
+        status = ui.label().classes("text-caption h-4 -mt-2")  # feste Höhe, damit nichts springt
         image = ui.image().props("fit=contain").classes("w-[448px] h-[448px] bg-grey-2")  # fester Rahmen, Hoch- und Querformat gleich groß
+        with image:
+            placeholder = ui.label("Bild hochladen oder Foto aufnehmen").classes("absolute-full flex flex-center text-center text-grey-6 bg-transparent")
 
     with ui.column().classes("grow"):
         for code, (name, rate, label, notes) in CURRENCIES.items():
@@ -116,9 +137,11 @@ with ui.row().classes("w-full no-wrap"):
         total_label = ui.label().classes("text-h5")
         rates = " = ".join(f"{CURRENCIES[code][1]} {code.upper()}".replace(".", ",") for code in ("usd", "gbp"))
         ui.label(f"Kurse der EZB vom 14.12.2026: 1 € = {rates}").classes("text-caption")
-        ui.button("Neu zählen", icon="refresh", on_click=reset)
+        reset_button = ui.button("Neu zählen", icon="refresh", on_click=reset)
 
 show_counts([])
+show_image()
+detect(Image.new("RGB", (640, 640)))  # Modell vorwärmen, damit das erste Foto nicht 3 Sekunden länger braucht
 
 certs = Path(__file__).parent.parent / "certs"  # mit Zertifikat läuft die App über HTTPS (nötig für die Kamera am Handy)
 https = {"ssl_certfile": certs / "cert.pem", "ssl_keyfile": certs / "key.pem"} if (certs / "cert.pem").exists() else {}
