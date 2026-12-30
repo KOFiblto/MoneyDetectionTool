@@ -1,6 +1,6 @@
 # Money Detection Tool (MoneyRecognitionTool)
 
-Individuelle Browser-Anwendung zur Erkennung, Zählung und Wertberechnung von Geldscheinen mittels **YOLO11** und **NiceGUI** in Python.
+Individuelle Browser-Anwendung zur Erkennung, Zählung und Wertberechnung von Geldscheinen mittels **YOLO11** (ONNX) und **NiceGUI** in Python.
 
 **Projektteam (5CHEL):** Mathias Kornschober & Dominik Praja
 
@@ -8,12 +8,25 @@ Individuelle Browser-Anwendung zur Erkennung, Zählung und Wertberechnung von Ge
 
 ## Projektübersicht & Tech-Stack
 
-* **Deep Learning Framework:** PyTorch & Ultralytics YOLO11 (`yolo11s.pt` / `yolo11n.pt`)
-* **Computer Vision & Image Processing:** OpenCV, Matplotlib, Pillow
-* **Hardware-Beschleunigung:** NVIDIA CUDA (RTX 50-Series / Blackwell `sm_120` via CUDA 13.0, sowie RTX 30/40-Series via CUDA 12.x)
-* **Frontend:** NiceGUI (Python Browser-UI)
-* **Dataset Management:** Roboflow Universe (EUR, USD, GBP, CHF, RON)
-* **Währungsumrechnung:** EZB-Referenzkurse via Frankfurter API
+* **Deep Learning & Inferenz:** PyTorch, Ultralytics **YOLO11s** (`models/best.onnx`, CPU-Inferenz via ONNX Runtime)
+* **Frontend:** **NiceGUI** (Python Browser-UI mit Bild-Upload, Live-Kamera, SVG-Scheinstapeln, Konfidenz-Slider & Bounding-Box-Anzeige)
+* **Computer Vision:** OpenCV, Pillow, Matplotlib
+* **Hardware-Beschleunigung (Training):** NVIDIA CUDA 13.0 (RTX 5070 Laptop GPU / Blackwell `sm_120`)
+* **Währungsumrechnung:** EZB-Referenzkurse (Stand 14.12.2026: `1 € = 1,0754 USD = 0,83538 GBP`)
+
+### Unterstützte Währungen (17 Klassen)
+
+| Währung | Stückelungen | Klassen |
+| :--- | :--- | :---: |
+| **Euro (EUR)** | 5, 10, 20, 50, 100, 200 € | 6 |
+| **US-Dollar (USD)** | 1, 2, 5, 10, 20, 50, 100 $ | 7 |
+| **Britisches Pfund (GBP)** | 5, 10, 20, 50 £ | 4 |
+
+### Modell-Performance (`YOLO11s`, 50 Epochen, 2.573 Train / 392 Val / 301 Test Bilder)
+
+* **Validation Set (392 Bilder):** `mAP@50 = 95,7 %` | `mAP@50-95 = 81,9 %` | `Precision = 97,4 %` | `Recall = 91,4 %` | `F1 = 0,94`
+* **Unseen Test Set (301 Bilder):** `mAP@50 = 91,5 %` | `mAP@50-95 = 78,3 %` | `Precision = 96,5 %` | `Recall = 87,2 %`
+* **Keine Verwechslung zwischen Währungen** (EUR, USD, GBP werden sauber getrennt).
 
 ---
 
@@ -24,18 +37,24 @@ MoneyDetectionTool/
 ├── .gitignore
 ├── requirements.txt
 ├── README.md
+├── App/
+│   ├── main.py                      # NiceGUI Web-Anwendung (Upload, Live-Kamera, Summenrechner)
+│   ├── detector.py                  # ONNX YOLO11 Inferenz-Wrapper (CPU)
+│   ├── camera.js                    # Browser-Kamera-Integration (getUserMedia)
+│   └── notes.py                     # SVG-Scheinstapel-Visualisierung
+├── models/
+│   └── best.onnx                    # Fertig trainiertes 17-Klassen YOLO11s-Modell
 └── ModelTraining/
     ├── dataset/
-    │   ├── README.md               # Anleitung zum Datensatz-Download
-    │   ├── download_dataset.py     # Download- & Validierungs-Skript
-    │   └── data.yaml               # YOLO Datensatz-Konfiguration
+    │   └── README.md                # Übersicht der Währungen & Datensätze
     └── training/
-        └── Money_YOLO_Training.ipynb # End-to-End Trainings- & Evaluations-Notebook
+        ├── Money_YOLO_Training.ipynb # Trainings-, Evaluations- & Export-Notebook
+        └── train.py                 # Schnelles Windows-Multi-Worker-Trainingsskript
 ```
 
 ---
 
-## Schnellanleitung zur Einrichtung (Setup Guide für Teammitglieder & Agents)
+## Anwendung starten (Quickstart)
 
 ### 1. Repository klonen & Virtual Environment anlegen
 ```bash
@@ -45,65 +64,36 @@ python -m venv .venv
 ```
 
 **Virtual Environment aktivieren:**
-* Windows (PowerShell):
-  ```powershell
-  .venv\Scripts\Activate.ps1
-  ```
-* Windows (CMD):
-  ```cmd
-  .venv\Scripts\activate.bat
-  ```
-* Linux / macOS:
+* Windows (PowerShell): `.venv\Scripts\Activate.ps1`
+* Windows (CMD): `.venv\Scripts\activate.bat`
+* Linux / macOS: `source .venv/bin/activate`
+
+### 2. Abhängigkeiten installieren
+* **Für die Web-App (CPU reicht, da `models/best.onnx` auf CPU läuft):**
   ```bash
-  source .venv/bin/activate
+  pip install nicegui ultralytics onnxruntime pillow
   ```
+* **Vollständige Umgebung inkl. Training (`requirements.txt`):**
+  ```bash
+  pip install -r requirements.txt
+  ```
+  *(Für RTX 30/40-Serie ggf. `torch`/`torchvision` mit `--index-url https://download.pytorch.org/whl/cu126`, ohne GPU mit `--index-url https://download.pytorch.org/whl/cpu`.)*
 
----
-
-### 2. Abhängigkeiten installieren (`requirements.txt`)
-
-Die Datei `requirements.txt` ist bereits so konfiguriert, dass sie alle nötigen Pakete inkl. GPU-Unterstützung installiert:
-
+### 3. Web-Anwendung starten
 ```bash
-pip install -r requirements.txt
+python App/main.py
 ```
+Die Anwendung öffnet sich im Browser (standardmäßig unter `http://localhost:8080`). Das vortrainierte Modell `models/best.onnx` wird automatisch geladen.
 
-> **GPU-Hinweis für Teammitglieder je nach Grafikkarte:**
-> * **NVIDIA RTX 50-Serie (RTX 5070/5080/5090 - Blackwell `sm_120`):**
->   ```bash
->   pip install torch==2.14.1+cu130 torchvision==0.29.1+cu130 --index-url https://download.pytorch.org/whl/cu130
->   ```
-> * **NVIDIA RTX 30/40-Serie (RTX 3060, 4070, etc. - Ampere / Ada Lovelace):**
->   ```bash
->   pip install torch==2.14.1+cu126 torchvision==0.29.1+cu126 --index-url https://download.pytorch.org/whl/cu126
->   ```
-> * **CPU (ohne dedizierte NVIDIA GPU):**
->   ```bash
->   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
->   ```
+> **Hinweis zur Handy-Kamera (HTTPS):** Falls ein selbstsigniertes Zertifikat unter `certs/cert.pem` und `certs/key.pem` liegt, startet `App/main.py` automatisch mit HTTPS, sodass die Smartphone-Kamera im LAN genutzt werden kann.
 
 ---
 
-### 3. Jupyter-Kernel registrieren
+## Modell neu trainieren (optional)
 
-Damit das Notebook `Money_YOLO_Training.ipynb` in VS Code oder Jupyter direkt die `.venv` als Kernel nutzt:
-```bash
-python -m ipykernel install --user --name moneydetection-venv --display-name "Python (MoneyDetection .venv)"
-```
-
----
-
-### 4. Datensatz beschaffen
-1. Siehe Anleitung in [`ModelTraining/dataset/README.md`](ModelTraining/dataset/README.md)
-2. Datensatz für Euro von Roboflow herunterladen (Format *YOLOv11*) und in `ModelTraining/dataset/` entpacken.
-3. Struktur überprüfen:
-   ```bash
-   python ModelTraining/dataset/download_dataset.py --verify
+1. Datensätze (EUR, USD, GBP im YOLOv11-Format) nach `ModelTraining/dataset/` legen (siehe [`ModelTraining/dataset/README.md`](ModelTraining/dataset/README.md)).
+2. Schnelltraining auf Windows mit lokalem SSD-Mirror und Multi-Core-Augmentierung:
+   ```powershell
+   .venv\Scripts\python.exe ModelTraining\training\train.py
    ```
-
----
-
-### 5. Modell trainieren
-Notebook öffnen:
-`ModelTraining/training/Money_YOLO_Training.ipynb`
-* Führt GPU-Check, Datensatz-Prüfung, YOLO11-Training mit 4-Punkt-Perspektiv-Augmentierung, Evaluation und automatische Geldbetrag-Berechnung durch.
+3. Auswertung, Konfusionsmatrix und ONNX-Export in [`ModelTraining/training/Money_YOLO_Training.ipynb`](ModelTraining/training/Money_YOLO_Training.ipynb) (Zellen 8–10).

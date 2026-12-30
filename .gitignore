@@ -1,6 +1,9 @@
 # Planning PDF
 Money Recognition Tool.pdf
 
+# Local IDE settings
+.vscode/
+
 # Python virtual environment
 .venv/
 env/
@@ -19,6 +22,7 @@ __pycache__/
 runs/
 *.pt
 *.onnx
+!models/best.onnx
 *.engine
 
 # Datasets (large image files)
