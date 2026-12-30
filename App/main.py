@@ -8,6 +8,13 @@ from PIL import Image, ImageOps
 from detector import CONFIDENCE, detect
 from notes import stack_html
 
+CAMERA_ERRORS = {
+    "NoHTTPS": "Die Kamera braucht HTTPS. Nimm stattdessen „Bild hochladen“.",
+    "NotAllowedError": "Der Kamera-Zugriff wurde nicht erlaubt.",
+    "NotFoundError": "Keine Kamera gefunden.",
+    "NotReadableError": "Die Kamera wird gerade von einem anderen Programm benutzt.",
+}
+
 # Währung: (Name, Kurs = Einheiten pro 1 €, Beschriftung, Scheine)
 # Kurse: Referenzkurse der EZB vom 14.12.2026
 CURRENCIES = {
@@ -91,11 +98,19 @@ async def handle_upload(e):
 
 
 async def open_camera():
+    take_button.disable()  # erst freigeben, wenn das Kamerabild da ist
     camera_dialog.open()
-    error = await ui.run_javascript("camera.start()", timeout=60)  # Rückgabe: "" oder Name des Kamera-Fehlers
+    try:
+        error = await ui.run_javascript("camera.start()", timeout=60)
+    except TimeoutError:  # Erlaubnis-Frage wurde nicht beantwortet
+        error = "TimeoutError"
+    if error == "cancelled":
+        return
     if error:
-        ui.notify(f"Kamera nicht verfügbar ({error})", type="negative")
+        ui.notify(CAMERA_ERRORS.get(error, f"Kamera nicht verfügbar ({error})"), type="negative")
         camera_dialog.close()
+    else:
+        take_button.enable()
 
 
 async def handle_photo(e):
@@ -116,7 +131,7 @@ ui.on("photo", handle_photo)
 with ui.dialog().on("hide", lambda: ui.run_javascript("camera.stop()")) as camera_dialog, ui.card():
     ui.html('<video id="camera-video" muted playsinline style="width:100%;max-width:640px;max-height:70vh;background:#000"></video>', sanitize=False)
     with ui.row():
-        ui.button("Foto aufnehmen", icon="photo_camera", on_click=lambda: ui.run_javascript("camera.take()"))
+        take_button = ui.button("Foto aufnehmen", icon="photo_camera", on_click=lambda: ui.run_javascript("camera.take()"))
         ui.button("Abbrechen", on_click=camera_dialog.close).props("flat")
 
 ui.label("Money Recognition Tool").classes("text-h5")

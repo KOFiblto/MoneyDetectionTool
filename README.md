@@ -24,6 +24,8 @@ Browser-App mit **YOLO11** (ONNX) und **NiceGUI** zum Erkennen, Zählen und Umre
 
 ## Anwendung starten (Windows / Linux / macOS)
 
+Voraussetzung: Python 3 (getestet mit Python 3.12) und Git.
+
 Das fertige Modell (`models/best.onnx`) liegt bereits im Repo und läuft per ONNX Runtime auf der CPU — es wird keine GPU zum Starten der App benötigt.
 
 ```bash
@@ -44,8 +46,24 @@ python App/main.py
 ```
 *(Wenn man nur die Web-App ohne Training-Tools starten will, reicht auch `pip install nicegui ultralytics onnxruntime pillow`.)*
 
-Die Oberfläche öffnet sich im Browser unter `http://localhost:8080`.  
-**Kamera am Handy (HTTPS):** Wenn ein selbstsigniertes Zertifikat unter `certs/cert.pem` und `certs/key.pem` liegt, startet `App/main.py` automatisch mit HTTPS.
+Die Oberfläche öffnet sich im Browser unter `http://localhost:8080` (mit Zertifikat: `https://localhost:8080`).
+
+### Kamera am Handy (HTTPS)
+
+Browser geben die Kamera nur über HTTPS frei (am eigenen Rechner auch über `localhost`). Liegen `certs/cert.pem` und `certs/key.pem` im Projektordner, startet `App/main.py` automatisch mit HTTPS. So erzeugt man ein selbstsigniertes Zertifikat (die IP durch die des Rechners ersetzen, der die App ausführt):
+
+- **Linux / macOS:**
+  ```bash
+  mkdir certs
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout certs/key.pem -out certs/cert.pem -days 365 -subj "/CN=MoneyRecognitionTool" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:192.168.0.10"
+  ```
+- **Windows:** in *Git Bash* (bringt `openssl` mit):
+  ```bash
+  mkdir certs
+  MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -keyout certs/key.pem -out certs/cert.pem -days 365 -subj "/CN=MoneyRecognitionTool" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:192.168.0.10"
+  ```
+
+Danach die App neu starten, am Handy (im selben Netz) `https://<IP-des-Rechners>:8080` öffnen und die Zertifikatswarnung einmal bestätigen. Ohne Zertifikat funktioniert am Handy weiterhin **Bild hochladen**.
 
 ---
 
