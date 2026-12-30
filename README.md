@@ -80,7 +80,9 @@ MoneyDetectionTool/
 │   └── best.onnx                     # Trainiertes 17-Klassen YOLO11s-Modell
 ├── docs/evaluation/                  # Plots der finalen Modell-Auswertung
 ├── ModelTraining/
-│   ├── dataset/README.md             # Infos zu den Klassen/Datensätzen
+│   ├── dataset/README.md             # Klassen, Quellen und Aufbau des Datensatzes
+│   ├── dataset/build_dataset.py      # Füllt train/, valid/, test/ aus den Roboflow-ZIPs
+│   ├── dataset/data.yaml             # Klassennamen und Ordner für das Training
 │   └── training/
 │       ├── train.py                  # Plattformneutrales Trainings-Skript (Linux/Windows)
 │       └── Money_YOLO_Training.ipynb # Notebook für Daten-Check, Training & ONNX-Export
@@ -133,7 +135,10 @@ Gesamt: **3.266 Bilder** — **Train: `2.573` (78,8 %) | Val: `392` (12,0 %) | T
 
 Trainiert wurde `yolo11s.pt` über 50 Epochen (`imgsz=640`, `batch=16`, `patience=10`) mit Perspektiv- und Winkel-Augmentierung (`perspective=0.001`, `degrees=60`, `shear=15`), damit Scheine auch aus schrägen Kamerawinkeln erkannt werden.
 
+Zuerst die Bilder holen: die vier ZIPs von Roboflow laden ([Anleitung](ModelTraining/dataset/README.md#datensatz-aufbauen)), dann:
+
 ```bash
+python ModelTraining/dataset/build_dataset.py
 python ModelTraining/training/train.py
 ```
 - Erkennt unter Linux (z. B. BULME AI-Server) automatisch GPU/CPU und trainiert direkt auf `ModelTraining/dataset/data.yaml`.

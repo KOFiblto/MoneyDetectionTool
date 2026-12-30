@@ -12,3 +12,14 @@ In diesem Verzeichnis liegen die Trainings-, Validierungs- und Testdaten für da
 - **USD:** [bills-dataset (v4)](https://universe.roboflow.com/da-currency-recognition/bills-dataset/dataset/4) (nur USD, PHP entfernt) — 971 Train / 204 Val / 209 Test
 - **USD:** [dollar-bill-detection (v24-raw-images)](https://universe.roboflow.com/alex-hyams/dollar-bill-detection/dataset/24) (Polygone → BBoxes) — 240 Train / 75 Val / 44 Test
 - **GBP:** [gbp-currency-detection (v1)](https://universe.roboflow.com/gbp-currency-detection/gbp-currency-detection/dataset/1) — 111 Train / 22 Val / 15 Test
+
+## Datensatz aufbauen
+
+Die Bilder liegen nicht im Repository.
+
+1. Bei [Roboflow](https://roboflow.com) anmelden (kostenloses Konto).
+2. Die vier Datensätze oben in der angegebenen Version herunterladen: **Download Dataset** → Format **YOLOv11** → **Download zip**.
+3. Die ZIP-Dateien nach `ModelTraining/dataset/downloads/` legen (nicht entpacken).
+4. Im Projektordner `python ModelTraining/dataset/build_dataset.py` ausführen.
+
+Das Skript vereinheitlicht die Klassennamen wie in `data.yaml`, lässt Bilder mit philippinischen Pesos weg, wandelt Polygone in Bounding-Boxes um und füllt `train/`, `valid/` und `test/`. Am Ende zeigt es die Anzahl der Bilder und der Scheine je Klasse.
