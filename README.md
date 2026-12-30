@@ -130,3 +130,10 @@ python ModelTraining/training/train.py
 - **Wechselkurse live abfragen** (z. B. Frankfurter EZB-API mit Offline-Fallback statt fixer Kurse vom 14.12.2026).
 - **Training von Anfang an lokal oder direkt am BULME AI-Server** laufen lassen, statt auf einem Cloud-Sync-Ordner.
 - **Echten Live-Videostream** statt Einzelbild-Kamera und optional eine 4-Punkt-Entzerrung bei stark schrägem Kamerawinkel.
+
+---
+
+## Lizenz
+
+Dieses Projekt steht unter der [GNU AGPL-3.0](LICENSE) (kompatibel mit Ultralytics YOLO11).  
+Die verwendeten Trainingsdatensätze stammen von Roboflow Universe (Public Domain / CC BY 4.0) und sind oben im Abschnitt **Daten & Training** verlinkt.
