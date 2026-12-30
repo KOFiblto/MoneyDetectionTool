@@ -1,8 +1,8 @@
-# Deep Learning & YOLO with CUDA 13.0 (NVIDIA RTX 50-Series / Blackwell sm_120 Support)
---index-url https://download.pytorch.org/whl/cu130
-torch==2.14.1+cu130
-torchvision==0.29.1+cu130
---extra-index-url https://pypi.org/simple
+# Deep Learning & YOLO (platform-neutral: works on Windows, Linux/BULME AI-Server, macOS)
+# Note: For NVIDIA RTX 50-Series (Blackwell sm_120) on Windows/Linux, install torch with:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+torch
+torchvision
 ultralytics
 onnx
 onnxruntime

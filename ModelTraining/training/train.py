@@ -1,23 +1,21 @@
 """
-Fast Windows-optimized YOLO11 training script for MoneyDetectionTool.
+Platform-neutral YOLO11 training script for MoneyDetectionTool.
+Works on Linux (e.g. BULME AI-Server), Windows, and macOS.
 
-Why this script is much faster than training inside Jupyter on Windows:
-1. Mirrors the dataset from Google Drive to a local SSD folder
-   (C:/Temp/MoneyDetectionDataset), eliminating slow virtual-filesystem I/O.
-2. Uses multiple CPU worker processes (workers=4) via `if __name__ == "__main__":`
-   so Mosaic, 4-point perspective, rotation, and shear augmentations run in
-   parallel while keeping the RTX 5070 fully fed.
-3. Keeps cache=False intentionally: on Windows (spawn multiprocessing),
-   cache='ram' + workers > 0 pickles gigabytes of decoded images into every
-   worker and can stall or crash. Reading from local NVMe lets the Windows OS
-   page cache hold the ~300 MB of JPEGs in RAM automatically across workers.
+- On Linux/macOS (or with --no-sync): trains directly on ModelTraining/dataset/
+  using a dynamically resolved data.yaml (so stale Windows paths in data.yaml
+  never break Linux runs).
+- On Windows when running from a slow virtual drive (e.g. Google Drive):
+  incrementally mirrors train/ and valid/ to a local temp SSD folder so the
+  GPU does not stall on cloud I/O.
 
-Outputs are written directly to ModelTraining/runs/train_<timestamp>/ so
-Cells 8-10 of Money_YOLO_Training.ipynb pick up the new run automatically.
+Results are written to ModelTraining/runs/train_<timestamp>/.
 """
 
 import argparse
+import platform
 import shutil
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -28,16 +26,32 @@ import yaml
 SCRIPT_DIR = Path(__file__).resolve().parent
 MODEL_TRAINING_DIR = SCRIPT_DIR.parent
 SRC_DATASET_DIR = MODEL_TRAINING_DIR / "dataset"
-LOCAL_DATASET_DIR = Path(r"C:\Temp\MoneyDetectionDataset")
+LOCAL_MIRROR_DIR = Path(tempfile.gettempdir()) / "MoneyDetectionDataset"
 RUNS_DIR = MODEL_TRAINING_DIR / "runs"
 
 
+def write_resolved_yaml(dataset_dir: Path, src_yaml: Path, out_yaml: Path) -> Path:
+    """Writes a data.yaml with an OS-valid absolute path for the current machine."""
+    with open(src_yaml, "r", encoding="utf-8") as f:
+        meta = yaml.safe_load(f)
+
+    resolved = {
+        "path": dataset_dir.resolve().as_posix(),
+        "train": "train/images",
+        "val": "valid/images",
+        "nc": meta["nc"],
+        "names": meta["names"],
+    }
+    if (dataset_dir / "test" / "images").exists():
+        resolved["test"] = "test/images"
+
+    with open(out_yaml, "w", encoding="utf-8") as f:
+        yaml.safe_dump(resolved, f, sort_keys=False)
+    return out_yaml
+
+
 def sync_dataset_to_local(src_dir: Path, dst_dir: Path) -> Path:
-    """
-    Incrementally mirrors train/{images,labels} and valid/{images,labels}
-    from Google Drive to local SSD, removing stale files and writing a local
-    data.yaml with exact nc/names from the source config.
-    """
+    """Incrementally mirrors train/ and valid/ to local temp storage (useful on Windows/Google Drive)."""
     src_yaml = src_dir / "data.yaml"
     if not src_yaml.exists():
         raise FileNotFoundError(f"Source data.yaml not found at: {src_yaml}")
@@ -57,13 +71,11 @@ def sync_dataset_to_local(src_dir: Path, dst_dir: Path) -> Path:
 
             src_files = {p.name: p for p in src_sub.iterdir() if p.is_file()}
 
-            # Remove stale files in local mirror (also cleans old labels.cache if outside sub)
             for existing in list(dst_sub.iterdir()):
                 if existing.is_file() and existing.name not in src_files:
                     existing.unlink()
                     removed += 1
 
-            # Copy new or size-changed files
             for name, src_file in src_files.items():
                 dst_file = dst_sub / name
                 if dst_file.exists() and dst_file.stat().st_size == src_file.stat().st_size:
@@ -72,27 +84,13 @@ def sync_dataset_to_local(src_dir: Path, dst_dir: Path) -> Path:
                 shutil.copy2(src_file, dst_file)
                 copied += 1
 
-    # Remove stale cache files in mirror splits if any labels changed
     if copied > 0:
         for split in ("train", "valid"):
             cache_file = dst_dir / split / "labels.cache"
             if cache_file.exists():
                 cache_file.unlink()
 
-    with open(src_yaml, "r", encoding="utf-8") as f:
-        meta = yaml.safe_load(f)
-
-    local_yaml = dst_dir / "data.yaml"
-    local_meta = {
-        "path": dst_dir.as_posix(),
-        "train": "train/images",
-        "val": "valid/images",
-        "nc": meta["nc"],
-        "names": meta["names"],
-    }
-    with open(local_yaml, "w", encoding="utf-8") as f:
-        yaml.safe_dump(local_meta, f, sort_keys=False)
-
+    local_yaml = write_resolved_yaml(dst_dir, src_yaml, dst_dir / "data.yaml")
     print(
         f"[sync] {dst_dir} ready in {time.time() - t0:.1f}s "
         f"(copied={copied}, unchanged={skipped}, removed={removed})"
@@ -101,7 +99,9 @@ def sync_dataset_to_local(src_dir: Path, dst_dir: Path) -> Path:
 
 
 def send_notification(title: str, message: str) -> None:
-    """Sends a native Windows toast notification (best-effort)."""
+    """Sends a Windows toast notification if available (silently skipped on Linux/macOS)."""
+    if platform.system() != "Windows":
+        return
     try:
         from windows_toasts import Toast, WindowsToaster
 
@@ -109,21 +109,24 @@ def send_notification(title: str, message: str) -> None:
         toast = Toast()
         toast.text_fields = [title, message]
         toaster.show_toast(toast)
-        print(f"Notification sent: {title} - {message}")
-    except Exception as e:
-        print("Could not send notification:", e)
+    except Exception:
+        pass
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Fast multi-worker YOLO11 training script for MoneyDetectionTool."
+        description="Platform-neutral YOLO11 training script for MoneyDetectionTool."
     )
+    parser.add_argument("--data", type=Path, default=SRC_DATASET_DIR, help="Path to dataset directory")
+    parser.add_argument("--model", type=str, default=None, help="Base YOLO weights (default: yolo11s.pt)")
     parser.add_argument("--epochs", type=int, default=50, help="Number of training epochs (default: 50)")
-    parser.add_argument("--batch", type=int, default=16, help="Batch size (default: 16, stays under 8 GB WDDM VRAM limit)")
-    parser.add_argument("--workers", type=int, default=4, help="CPU dataloader workers (default: 4)")
+    parser.add_argument("--batch", type=int, default=16, help="Batch size (default: 16)")
+    parser.add_argument("--workers", type=int, default=4, help="Dataloader workers (default: 4)")
     parser.add_argument("--imgsz", type=int, default=640, help="Training image size (default: 640)")
     parser.add_argument("--patience", type=int, default=10, help="Early stopping patience (default: 10)")
-    parser.add_argument("--no-sync", action="store_true", help="Skip syncing dataset to C:\\Temp\\MoneyDetectionDataset")
+    parser.add_argument("--device", type=str, default=None, help="Device: '0', 'cpu', etc. (default: auto)")
+    parser.add_argument("--local-mirror", action="store_true", help="Force mirroring dataset to local temp dir")
+    parser.add_argument("--no-sync", action="store_true", help="Disable mirroring and train directly on --data")
     return parser.parse_args()
 
 
@@ -133,50 +136,70 @@ def main() -> None:
     import torch
     from ultralytics import YOLO
 
-    if not torch.cuda.is_available():
-        raise RuntimeError("CUDA GPU not available! Aborting fast GPU training.")
-    print(f"[gpu] {torch.cuda.get_device_name(0)} (PyTorch {torch.__version__})")
-
-    local_yaml = LOCAL_DATASET_DIR / "data.yaml"
-    if args.no_sync:
-        if not local_yaml.exists():
-            raise FileNotFoundError(
-                f"--no-sync was passed, but {local_yaml} does not exist. Run without --no-sync first."
-            )
-        print(f"[sync] Skipped (--no-sync). Using {local_yaml}")
+    if args.device is not None:
+        device = args.device
+    elif torch.cuda.is_available():
+        device = "0"
     else:
-        local_yaml = sync_dataset_to_local(SRC_DATASET_DIR, LOCAL_DATASET_DIR)
+        device = "cpu"
 
-    local_weights = SCRIPT_DIR / "yolo11s.pt"
-    model_name = str(local_weights) if local_weights.exists() else "yolo11s.pt"
+    if device != "cpu" and torch.cuda.is_available():
+        print(f"[gpu] {torch.cuda.get_device_name(0)} (PyTorch {torch.__version__})")
+    else:
+        print(f"[cpu] Running on CPU (PyTorch {torch.__version__})")
+
+    dataset_dir = args.data.resolve()
+    src_yaml = dataset_dir / "data.yaml"
+    if not src_yaml.exists():
+        raise FileNotFoundError(
+            f"Dataset config not found at {src_yaml}. "
+            "Place the YOLO dataset (train/, valid/, data.yaml) in ModelTraining/dataset/ first."
+        )
+
+    # Mirror to local temp only on Windows non-C drives (e.g. Google Drive) or when --local-mirror is passed
+    is_windows_remote = platform.system() == "Windows" and dataset_dir.drive.upper() != "C:"
+    use_mirror = (args.local_mirror or is_windows_remote) and not args.no_sync
+
+    if use_mirror:
+        train_yaml = sync_dataset_to_local(dataset_dir, LOCAL_MIRROR_DIR)
+    else:
+        train_yaml = write_resolved_yaml(
+            dataset_dir, src_yaml, Path(tempfile.gettempdir()) / "moneydetection_data_resolved.yaml"
+        )
+        print(f"[data] Training directly on {dataset_dir} (yaml: {train_yaml})")
+
+    if args.model:
+        model_name = args.model
+    else:
+        local_weights = SCRIPT_DIR / "yolo11s.pt"
+        model_name = str(local_weights) if local_weights.exists() else "yolo11s.pt"
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     run_name = f"train_{timestamp}"
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
 
     print(
-        f"[train] Starting {run_name} | model={model_name} | "
-        f"epochs={args.epochs} | batch={args.batch} | imgsz={args.imgsz} | "
-        f"workers={args.workers} | patience={args.patience}"
+        f"[train] Starting {run_name} | os={platform.system()} | device={device} | "
+        f"model={model_name} | epochs={args.epochs} | batch={args.batch} | "
+        f"imgsz={args.imgsz} | workers={args.workers} | patience={args.patience}"
     )
 
     model = YOLO(model_name)
     model.train(
-        data=str(local_yaml),
+        data=str(train_yaml),
         epochs=args.epochs,
         batch=args.batch,
         imgsz=args.imgsz,
-        device="0",
+        device=device,
         workers=args.workers,
-        cache=False,              # OS page cache handles local NVMe reads cleanly across workers
-        patience=args.patience,   # Early stopping
+        cache=False,
+        patience=args.patience,
         project=str(RUNS_DIR),
         name=run_name,
-        exist_ok=False,           # Never overwrite previous runs
-        # Augmentations matching Money_YOLO_Training.ipynb
-        perspective=0.001,        # 4-point distortion
-        degrees=60.0,             # Rotation up to +/- 60 deg
-        shear=15.0,               # Tilt / shear up to +/- 15 deg
+        exist_ok=False,
+        perspective=0.001,
+        degrees=60.0,
+        shear=15.0,
         scale=0.5,
         fliplr=0.5,
         plots=True,

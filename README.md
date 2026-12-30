@@ -1,18 +1,16 @@
-# Money Detection Tool (MoneyRecognitionTool)
+# Money Recognition Tool (`MoneyDetectionTool`)
 
-Individuelle Browser-Anwendung zur Erkennung, Zählung und Wertberechnung von Geldscheinen mittels **YOLO11** (ONNX) und **NiceGUI** in Python.
-
-**Projektteam (5CHEL):** Mathias Kornschober & Dominik Praja
+Browser-App mit **YOLO11** (ONNX) und **NiceGUI** zum Erkennen, Zählen und Umrechnen von Geldscheinen.  
+**Team (5CHEL):** Mathias Kornschober & Dominik Praja
 
 ---
 
-## Projektübersicht & Tech-Stack
+## Was kann die App?
 
-* **Deep Learning & Inferenz:** PyTorch, Ultralytics **YOLO11s** (`models/best.onnx`, CPU-Inferenz via ONNX Runtime)
-* **Frontend:** **NiceGUI** (Python Browser-UI mit Bild-Upload, Live-Kamera, SVG-Scheinstapeln, Konfidenz-Slider & Bounding-Box-Anzeige)
-* **Computer Vision:** OpenCV, Pillow, Matplotlib
-* **Hardware-Beschleunigung (Training):** NVIDIA CUDA 13.0 (RTX 5070 Laptop GPU / Blackwell `sm_120`)
-* **Währungsumrechnung:** EZB-Referenzkurse (Stand 14.12.2026: `1 € = 1,0754 USD = 0,83538 GBP`)
+- Erkennt mehrere Geldscheine gleichzeitig auf hochgeladenen Fotos oder über die Kamera (auch am Handy).
+- Zählt jeden Schein nach Stückelung und zeigt ihn als SVG-Scheinstapel an.
+- Rechnet Fremdwährungen anhand der EZB-Referenzkurse (Stand 14.12.2026: `1 € = 1,0754 USD = 0,83538 GBP`) in Euro um.
+- Konfidenz-Slider (`10–90 %`) und Schalter zum Ein-/Ausblenden der Bounding-Boxes.
 
 ### Unterstützte Währungen (17 Klassen)
 
@@ -22,78 +20,113 @@ Individuelle Browser-Anwendung zur Erkennung, Zählung und Wertberechnung von Ge
 | **US-Dollar (USD)** | 1, 2, 5, 10, 20, 50, 100 $ | 7 |
 | **Britisches Pfund (GBP)** | 5, 10, 20, 50 £ | 4 |
 
-### Modell-Performance (`YOLO11s`, 50 Epochen, 2.573 Train / 392 Val / 301 Test Bilder)
-
-* **Validation Set (392 Bilder):** `mAP@50 = 95,7 %` | `mAP@50-95 = 81,9 %` | `Precision = 97,4 %` | `Recall = 91,4 %` | `F1 = 0,94`
-* **Unseen Test Set (301 Bilder):** `mAP@50 = 91,5 %` | `mAP@50-95 = 78,3 %` | `Precision = 96,5 %` | `Recall = 87,2 %`
-* **Keine Verwechslung zwischen Währungen** (EUR, USD, GBP werden sauber getrennt).
-
 ---
 
-## Verzeichnisstruktur
+## Anwendung starten (Windows / Linux / macOS)
 
-```text
-MoneyDetectionTool/
-├── .gitignore
-├── requirements.txt
-├── README.md
-├── App/
-│   ├── main.py                      # NiceGUI Web-Anwendung (Upload, Live-Kamera, Summenrechner)
-│   ├── detector.py                  # ONNX YOLO11 Inferenz-Wrapper (CPU)
-│   ├── camera.js                    # Browser-Kamera-Integration (getUserMedia)
-│   └── notes.py                     # SVG-Scheinstapel-Visualisierung
-├── models/
-│   └── best.onnx                    # Fertig trainiertes 17-Klassen YOLO11s-Modell
-└── ModelTraining/
-    ├── dataset/
-    │   └── README.md                # Übersicht der Währungen & Datensätze
-    └── training/
-        ├── Money_YOLO_Training.ipynb # Trainings-, Evaluations- & Export-Notebook
-        └── train.py                 # Schnelles Windows-Multi-Worker-Trainingsskript
-```
+Das fertige Modell (`models/best.onnx`) liegt bereits im Repo und läuft per ONNX Runtime auf der CPU — es wird keine GPU zum Starten der App benötigt.
 
----
-
-## Anwendung starten (Quickstart)
-
-### 1. Repository klonen & Virtual Environment anlegen
 ```bash
 git clone https://github.com/KOFiblto/MoneyDetectionTool.git
 cd MoneyDetectionTool
 python -m venv .venv
 ```
 
-**Virtual Environment aktivieren:**
-* Windows (PowerShell): `.venv\Scripts\Activate.ps1`
-* Windows (CMD): `.venv\Scripts\activate.bat`
-* Linux / macOS: `source .venv/bin/activate`
+Virtual Environment aktivieren:
+- **Linux / macOS:** `source .venv/bin/activate`
+- **Windows (PowerShell):** `.venv\Scripts\Activate.ps1`
+- **Windows (CMD):** `.venv\Scripts\activate.bat`
 
-### 2. Abhängigkeiten installieren
-* **Für die Web-App (CPU reicht, da `models/best.onnx` auf CPU läuft):**
-  ```bash
-  pip install nicegui ultralytics onnxruntime pillow
-  ```
-* **Vollständige Umgebung inkl. Training (`requirements.txt`):**
-  ```bash
-  pip install -r requirements.txt
-  ```
-  *(Für RTX 30/40-Serie ggf. `torch`/`torchvision` mit `--index-url https://download.pytorch.org/whl/cu126`, ohne GPU mit `--index-url https://download.pytorch.org/whl/cpu`.)*
-
-### 3. Web-Anwendung starten
+Abhängigkeiten installieren und starten:
 ```bash
+pip install -r requirements.txt
 python App/main.py
 ```
-Die Anwendung öffnet sich im Browser (standardmäßig unter `http://localhost:8080`). Das vortrainierte Modell `models/best.onnx` wird automatisch geladen.
+*(Wenn man nur die Web-App ohne Training-Tools starten will, reicht auch `pip install nicegui ultralytics onnxruntime pillow`.)*
 
-> **Hinweis zur Handy-Kamera (HTTPS):** Falls ein selbstsigniertes Zertifikat unter `certs/cert.pem` und `certs/key.pem` liegt, startet `App/main.py` automatisch mit HTTPS, sodass die Smartphone-Kamera im LAN genutzt werden kann.
+Die Oberfläche öffnet sich im Browser unter `http://localhost:8080`.  
+**Kamera am Handy (HTTPS):** Wenn ein selbstsigniertes Zertifikat unter `certs/cert.pem` und `certs/key.pem` liegt, startet `App/main.py` automatisch mit HTTPS.
 
 ---
 
-## Modell neu trainieren (optional)
+## Projektstruktur
 
-1. Datensätze (EUR, USD, GBP im YOLOv11-Format) nach `ModelTraining/dataset/` legen (siehe [`ModelTraining/dataset/README.md`](ModelTraining/dataset/README.md)).
-2. Schnelltraining auf Windows mit lokalem SSD-Mirror und Multi-Core-Augmentierung:
-   ```powershell
-   .venv\Scripts\python.exe ModelTraining\training\train.py
-   ```
-3. Auswertung, Konfusionsmatrix und ONNX-Export in [`ModelTraining/training/Money_YOLO_Training.ipynb`](ModelTraining/training/Money_YOLO_Training.ipynb) (Zellen 8–10).
+```text
+MoneyDetectionTool/
+├── App/
+│   ├── main.py                       # NiceGUI Web-Oberfläche
+│   ├── detector.py                   # ONNX-Inferenz mit YOLO11 (CPU)
+│   ├── camera.js                     # Browser-Kamera (getUserMedia)
+│   └── notes.py                      # SVG-Scheinstapel
+├── models/
+│   └── best.onnx                     # Trainiertes 17-Klassen YOLO11s-Modell
+├── docs/evaluation/                  # Plots der finalen Modell-Auswertung
+├── ModelTraining/
+│   ├── dataset/README.md             # Infos zu den Klassen/Datensätzen
+│   └── training/
+│       ├── train.py                  # Plattformneutrales Trainings-Skript (Linux/Windows)
+│       └── Money_YOLO_Training.ipynb # Notebook für Daten-Check, Training & ONNX-Export
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## Daten & Training
+
+### Datensätze & Aufteilung
+
+- **Train:** `2.573` Bilder | **Val:** `392` Bilder | **Test (ungesehen):** `301` Bilder
+- **Quellen (Roboflow Universe):**
+  - **EUR:** [euro-banknote-detection](https://universe.roboflow.com/currencybanknote/euro-banknote-detection)
+  - **USD:** [bills-dataset](https://universe.roboflow.com/da-currency-recognition/bills-dataset) (nur USD-Bilder, PHP herausgefiltert) + [dollar-bill-detection](https://universe.roboflow.com/alex-hyams/dollar-bill-detection) (Polygone in Bounding-Boxes umgerechnet)
+  - **GBP:** [gbp-currency-detection](https://universe.roboflow.com/gbp-currency-detection/gbp-currency-detection)
+
+### Training starten (inkl. BULME AI-Server / Linux)
+
+Trainiert wurde `yolo11s.pt` über 50 Epochen (`imgsz=640`, `batch=16`, `patience=10`) mit Perspektiv- und Winkel-Augmentierung (`perspective=0.001`, `degrees=60`, `shear=15`), damit Scheine auch aus schrägen Kamerawinkeln erkannt werden.
+
+```bash
+python ModelTraining/training/train.py
+```
+- Erkennt unter Linux (z. B. BULME AI-Server) automatisch GPU/CPU und trainiert direkt auf `ModelTraining/dataset/data.yaml`.
+- Optionale Parameter: `--epochs`, `--batch`, `--workers`, `--device`, `--data`.
+- *Hinweis für NVIDIA RTX 50-Serie (Blackwell `sm_120`):* PyTorch mit CUDA 13.0 installieren (`pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130`).
+
+---
+
+## Auswertung (Finales Modell `YOLO11s`)
+
+- **Validation Set (392 Bilder):** `mAP@50 = 95,7 %` | `mAP@50-95 = 81,9 %` | `Precision = 97,4 %` | `Recall = 91,4 %` | `F1 = 0,94`
+- **Test Set (301 ungesehene Bilder):** `mAP@50 = 91,5 %` | `mAP@50-95 = 78,3 %` | `Precision = 96,5 %` | `Recall = 87,2 %`
+  - **EUR:** `5/10/50/100 €` bei `99,5 %` AP50, `20 €` bei `96,8 %` (`200 €`: im Test-Split nur 1 Bild, auf Val `70 %`)
+  - **USD:** alle 7 Klassen zwischen `88,5 %` (`1 $`) und `97,5 %` (`20 $`) AP50
+  - **GBP:** alle 4 Klassen (`5/10/20/50 £`) bei `99,5 %` AP50
+- Keine Verwechslungen zwischen den 3 Währungen.
+
+### Confusion Matrix (Normalized)
+![Normalized Confusion Matrix](docs/evaluation/confusion_matrix_normalized.png)
+
+### Trainings- & Validierungsverlauf
+![Training Results](docs/evaluation/results.png)
+
+### F1- & Precision-Recall-Kurve
+![F1 Confidence Curve](docs/evaluation/BoxF1_curve.png)
+![Precision Recall Curve](docs/evaluation/BoxPR_curve.png)
+
+---
+
+## Lessons Learned
+
+### Was schief gegangen ist
+- **Erster USD-Datensatz war unbrauchbar:** Unser erster USD-Datensatz von Roboflow war eigentlich ein Klassifikations-Datensatz, bei dem alle Scheine auf `224×224` gestreckt waren und einfach überall die gleiche Dummy-Box (`0.5 0.5 0.96 0.96`) hatten — und `20 $` fehlte komplett. Im Val-Set sah es trotzdem nach ~98 % Accuracy aus, aber in echt wurden Dollar entweder gar nicht erkannt oder als britische Pfund (GBP) erkannt. Erst als wir die Boxen und Bilder direkt angeschaut haben, ist es aufgefallen.
+- **Halb gelabelte Datensätze:** Bei manchen Roboflow-Datensätzen liegen 6 Scheine am Tisch, aber nur 1 ist markiert. Wenn man sowas trainiert, lernt YOLO die anderen Scheine als Hintergrund zu ignorieren.
+- **Langsames Training & VRAM-Falle:** Erstes Training lief über Google Drive (`G:\My Drive`) mit `workers=0` und dauerte über 70 Minuten, weil die GPU dauernd auf I/O gewartet hat. Danach haben wir `batch=24` auf einer 8 GB Laptop-GPU probiert — unter Windows crasht das nicht mit OOM, sondern lagert leise in den RAM über PCIe aus und wird ~20× langsamer (`6,8 s/it`). Mit lokalem Temp-Ordner, `workers=4` und `batch=16` lief es dann sauber durch.
+- **Scope realistisch halten:** Ursprünglich wollten wir 5 Währungen (31 Klassen inkl. CHF, RON und 500 €). Am Ende war es viel besser, auf 3 Währungen (17 Klassen) zu fokussieren und dafür gute Daten zu haben (`500 €` raus weil kaum Daten/Umlauf, `2 $` rein weil im neuen Datensatz 217 gute Beispiele drin waren).
+
+### Was wir beim nächsten Mal anders machen würden
+- **Datensätze immer zuerst visuell prüfen** (Boxen plotten, Bildgrößen & Klassenverteilung checken), bevor man stundenlang trainiert.
+- **Mehr eigene Fotos machen**, vor allem für GBP und `200 €` und mit mehreren Scheinen gemischt am Tisch bei schlechterem Licht.
+- **Wechselkurse live abfragen** (z. B. Frankfurter EZB-API mit Offline-Fallback statt fixer Kurse vom 14.12.2026).
+- **Training von Anfang an lokal oder direkt am BULME AI-Server** laufen lassen, statt auf einem Cloud-Sync-Ordner.
+- **Echten Live-Videostream** statt Einzelbild-Kamera und optional eine 4-Punkt-Entzerrung bei stark schrägem Kamerawinkel.
