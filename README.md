@@ -94,11 +94,40 @@ MoneyDetectionTool/
 
 ### Datensätze & Aufteilung
 
-- **Train:** `2.573` Bilder | **Val:** `392` Bilder | **Test (ungesehen):** `301` Bilder
-- **Quellen (Roboflow Universe):**
-  - **EUR:** [euro-banknote-detection](https://universe.roboflow.com/currencybanknote/euro-banknote-detection)
-  - **USD:** [bills-dataset](https://universe.roboflow.com/da-currency-recognition/bills-dataset) (nur USD-Bilder, PHP herausgefiltert) + [dollar-bill-detection](https://universe.roboflow.com/alex-hyams/dollar-bill-detection) (Polygone in Bounding-Boxes umgerechnet)
-  - **GBP:** [gbp-currency-detection](https://universe.roboflow.com/gbp-currency-detection/gbp-currency-detection)
+Gesamt: **3.266 Bilder** — **Train: `2.573` (78,8 %) | Val: `392` (12,0 %) | Test (ungesehen): `301` (9,2 %)**
+
+| Währung | Datensatz & Version (Roboflow Universe) | Lizenz | Train | Val | Test | Gesamt | Vorverarbeitung |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **EUR** | [euro-banknote-detection (v1)](https://universe.roboflow.com/currencybanknote/euro-banknote-detection/dataset/1) | Public Domain | 1.251 | 91 | 33 | 1.375 | `hand` entfernt, Front/Back zusammengeführt |
+| **USD** | [bills-dataset (v4)](https://universe.roboflow.com/da-currency-recognition/bills-dataset/dataset/4) | CC BY 4.0 | 971 | 204 | 209 | 1.384 | Nur USD behalten, PHP herausgefiltert, max. 1280 px |
+| **USD** | [dollar-bill-detection (v24-raw-images)](https://universe.roboflow.com/alex-hyams/dollar-bill-detection/dataset/24) | CC BY 4.0 | 240 | 75 | 44 | 359 | Polygone → BBoxes, Front/Back zusammengeführt, max. 1280 px |
+| **GBP** | [gbp-currency-detection (v1)](https://universe.roboflow.com/gbp-currency-detection/gbp-currency-detection/dataset/1) | CC BY 4.0 | 111 | 22 | 15 | 148 | Klassennamen vereinheitlicht |
+| **Gesamt** | | | **2.573** | **392** | **301** | **3.266** | |
+
+<details>
+<summary>Exakte Anzahl annotierter Geldscheine pro Klasse (Train / Val / Test)</summary>
+
+| ID | Klasse | Train | Val | Test |
+| :---: | :--- | :---: | :---: | :---: |
+| 0 | `5eur` | 552 | 38 | 9 |
+| 1 | `10eur` | 1.278 | 83 | 23 |
+| 2 | `20eur` | 927 | 71 | 18 |
+| 3 | `50eur` | 885 | 69 | 34 |
+| 4 | `100eur` | 195 | 15 | 9 |
+| 5 | `200eur` | 177 | 10 | 1 |
+| 6 | `1usd` | 185 | 56 | 45 |
+| 7 | `2usd` | 217 | 52 | 52 |
+| 8 | `5usd` | 191 | 48 | 39 |
+| 9 | `10usd` | 213 | 53 | 46 |
+| 10 | `20usd` | 210 | 58 | 49 |
+| 11 | `50usd` | 213 | 46 | 44 |
+| 12 | `100usd` | 166 | 31 | 38 |
+| 13 | `5gbp` | 30 | 5 | 4 |
+| 14 | `10gbp` | 25 | 8 | 9 |
+| 15 | `20gbp` | 32 | 4 | 1 |
+| 16 | `50gbp` | 24 | 5 | 1 |
+
+</details>
 
 ### Training starten (inkl. BULME AI-Server / Linux)
 
