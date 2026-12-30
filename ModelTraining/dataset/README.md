@@ -3,8 +3,8 @@
 In diesem Verzeichnis liegen die Trainings-, Validierungs- und Testdaten für das YOLO11 Multi-Currency Modell.
 
 ## Unterstützte Währungen & Klassen
-- **Euro (EUR):** `5eur`, `10eur`, `20eur`, `50eur`, `100eur`, `200eur`, `500eur`
-- **US Dollar (USD):** `1usd`, `5usd`, `10usd`, `20usd`, `50usd`, `100usd`
+- **Euro (EUR):** `5eur`, `10eur`, `20eur`, `50eur`, `100eur`, `200eur`
+- **US Dollar (USD):** `1usd`, `2usd`, `5usd`, `10usd`, `20usd`, `50usd`, `100usd`
 - **British Pound (GBP):** `5gbp`, `10gbp`, `20gbp`, `50gbp`
 - **Swiss Franc (CHF):** `10chf`, `20chf`, `50chf`, `100chf`, `200chf`
 
