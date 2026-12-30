@@ -171,17 +171,21 @@ python ModelTraining/training/train.py
 ## Lessons Learned
 
 ### Was schief gegangen ist
-- **Erster USD-Datensatz war unbrauchbar:** Unser erster USD-Datensatz von Roboflow war eigentlich ein Klassifikations-Datensatz, bei dem alle Scheine auf `224×224` gestreckt waren und einfach überall die gleiche Dummy-Box (`0.5 0.5 0.96 0.96`) hatten — und `20 $` fehlte komplett. Im Val-Set sah es trotzdem nach ~98 % Accuracy aus, aber in echt wurden Dollar entweder gar nicht erkannt oder als britische Pfund (GBP) erkannt. Erst als wir die Boxen und Bilder direkt angeschaut haben, ist es aufgefallen.
+- **Erster USD-Datensatz war unbrauchbar:** Unser erster USD-Datensatz von Roboflow war eigentlich ein Klassifikations-Datensatz, bei dem alle Scheine auf `224×224` gestreckt waren und einfach überall die gleiche Dummy-Box (`0.5 0.5 0.96 0.96`) hatten — und `20 $` fehlte komplett. Im Val-Set sah es trotzdem nach ~98 % Accuracy aus, aber in echt wurden Dollar entweder gar nicht erkannt oder als britische Pfund (GBP) erkannt. Erst als wir die Boxen und Bilder direkt angeschaut haben, ist es aufgefallen. Deshalb haben wir ihn durch Datensätze mit realitätsnäheren Aufnahmen ersetzt.
 - **Halb gelabelte Datensätze:** Bei manchen Roboflow-Datensätzen liegen 6 Scheine am Tisch, aber nur 1 ist markiert. Wenn man sowas trainiert, lernt YOLO die anderen Scheine als Hintergrund zu ignorieren.
 - **Langsames Training & VRAM-Falle:** Erstes Training lief über Google Drive (`G:\My Drive`) mit `workers=0` und dauerte über 70 Minuten, weil die GPU dauernd auf I/O gewartet hat. Danach haben wir `batch=24` auf einer 8 GB Laptop-GPU probiert — unter Windows crasht das nicht mit OOM, sondern lagert leise in den RAM über PCIe aus und wird ~20× langsamer (`6,8 s/it`). Mit lokalem Temp-Ordner, `workers=4` und `batch=16` lief es dann sauber durch.
-- **Scope realistisch halten:** Ursprünglich wollten wir 5 Währungen (31 Klassen inkl. CHF, RON und 500 €). Am Ende war es viel besser, auf 3 Währungen (17 Klassen) zu fokussieren und dafür gute Daten zu haben (`500 €` raus weil kaum Daten/Umlauf, `2 $` rein weil im neuen Datensatz 217 gute Beispiele drin waren).
+- **Kamera nur über HTTPS:** Am Laptop lief die Kamera, am Handy erst mit Zertifikat, weil Browser sie sonst sperren.
+- **Zu große Fotos:** Handyfotos sprengten das Nachrichtenlimit („message too long“). Jetzt verkleinert der Browser sie vor dem Senden.
+- **Live-Erkennung war zu langsam:** Auf der CPU kam das Bild nur ruckelnd voran, deshalb sieht man jetzt die Kamera live und nimmt dann ein Foto auf.
+- **Kennzahlen kritisch lesen:** Ein zweites Training mit denselben Daten lag im Test bei mAP@50 rund 5 Punkte höher. Fast alles davon kam von einem einzigen 200-€-Schein im Testset.
 
 ### Was wir beim nächsten Mal anders machen würden
+- **Scope realistisch halten:** Ursprünglich wollten wir 5 Währungen (31 Klassen inkl. CHF, RON und 500 €). Am Ende war es viel besser, auf 3 Währungen (17 Klassen) zu fokussieren und dafür gute Daten zu haben (`500 €` raus weil kaum Daten/Umlauf, `2 $` rein weil im neuen Datensatz 217 gute Beispiele drin waren).
+- **Von Anfang an mehrere Datensätze pro Währung kombinieren**, damit die Aufnahmen verschieden sind und das Modell nicht nur unter idealen Bedingungen funktioniert.
 - **Datensätze immer zuerst visuell prüfen** (Boxen plotten, Bildgrößen & Klassenverteilung checken), bevor man stundenlang trainiert.
-- **Mehr eigene Fotos machen**, vor allem für GBP und `200 €` und mit mehreren Scheinen gemischt am Tisch bei schlechterem Licht.
-- **Wechselkurse live abfragen** (z. B. Frankfurter EZB-API mit Offline-Fallback statt fixer Kurse vom 14.12.2026).
-- **Training von Anfang an lokal oder direkt am BULME AI-Server** laufen lassen, statt auf einem Cloud-Sync-Ordner.
-- **Echten Live-Videostream** statt Einzelbild-Kamera und optional eine 4-Punkt-Entzerrung bei stark schrägem Kamerawinkel.
+- **Mehr eigene Fotos machen**, vor allem für GBP und mit mehreren Scheinen gemischt am Tisch bei schlechterem Licht.
+- **Wechselkurse live abfragen** (z. B. EZB-API mit Offline-Fallback statt fixer Kurse vom 14.12.2026).
+- **Training von Anfang an lokal oder direkt am BULME AI-Server** laufen lassen, statt auf Google Drive.
 
 ---
 
