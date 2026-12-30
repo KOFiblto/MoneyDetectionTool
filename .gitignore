@@ -29,4 +29,5 @@ runs/
 ModelTraining/dataset/*
 !ModelTraining/dataset/.gitkeep
 !ModelTraining/dataset/README.md
+!ModelTraining/dataset/data.yaml
 !ModelTraining/dataset/download_dataset.py

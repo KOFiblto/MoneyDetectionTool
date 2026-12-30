@@ -1,0 +1,23 @@
+path: .
+train: train/images
+val: valid/images
+test: test/images
+nc: 17
+names:
+- 5eur
+- 10eur
+- 20eur
+- 50eur
+- 100eur
+- 200eur
+- 1usd
+- 2usd
+- 5usd
+- 10usd
+- 20usd
+- 50usd
+- 100usd
+- 5gbp
+- 10gbp
+- 20gbp
+- 50gbp
